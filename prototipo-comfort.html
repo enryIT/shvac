@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo comfort per stanza</title>
+<style>
+  body { max-width: 760px; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #172f2b; background: #f5faf8 }
+  h1 { line-height: 1.15 }
+  fieldset, section, dl { margin: 1rem 0; padding: 1rem; border: 1px solid #aec8be; border-radius: .6rem }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; background: white }
+  dd { margin: 0; font-weight: 650 }
+  label { display: inline-block; margin: .4rem .8rem .4rem 0 }
+  input { width: 4.5rem }
+  button, input, select { font: inherit }
+  button { margin: .2rem; padding: .35rem .65rem; cursor: pointer }
+  button:focus-visible { outline: 3px solid #167957 }
+</style>
+<main>
+<h1>Comfort per stanza</h1>
+<p>Prototipo esplorativo con dati simulati. Quando inizia e termina la richiesta di calore? Come distinguiamo una stanza che si sta scaldando da una richiesta effettivamente soddisfatta?</p>
+
+<dl id="state" aria-live="polite"></dl>
+
+<section>
+<h2>Richiesta TPI e cambi di fonte</h2>
+<p>Campioni simulati di richiesta prodotti dal regolatore, a cinque minuti di distanza. La fonte A parte selezionata. Confronta una scelta immediata con una che richiede un vantaggio persistente.</p>
+<label>Persistenza del vantaggio (min) <input id="persistence" type="number" min="5" step="5" value="15"></label>
+<button id="simulate">Simula</button>
+<ol id="tpi-results" aria-live="polite"></ol>
+<p>La fonte selezionata rappresenta una preferenza del coordinatore. SAT e Versatile Thermostat gestiscono i cicli fisici.</p>
+</section>
+<fieldset>
+<legend>Regole da provare</legend>
+<label>Scarto di entrata (°C) <input id="enter" type="number" min=".1" step=".1" value=".5"></label>
+<label>Attesa di entrata (min) <input id="hold" type="number" min="1" step="1" value="10"></label>
+<label>Scarto di uscita (°C) <input id="exit" type="number" min="0" step=".1" value=".2"></label>
+<label>Attesa di uscita (min) <input id="release" type="number" min="1" step="1" value="5"></label>
+<p id="rules"></p>
+</fieldset>
+
+<section>
+<h2>Prova libera</h2>
+<p>I pulsanti del tempo mantengono costante la temperatura corrente fino alla prossima lettura.</p>
+<div id="actions"></div>
+</section>
+<section>
+<h2>Scenari guidati</h2>
+<label>Scenario <select id="scenario"></select></label>
+<p id="description"></p>
+<button id="restart">Ricomincia lo scenario</button>
+<button id="next"></button>
+</section>
+</main>
+<script>
+const defaults = { enter: .5, hold: 10, exit: .2, release: 5 };
+const initial = (temperature = 21) => ({
+  minute: 0, temperature, target: 21, heating: false, requested: false,
+  since: null, baseline: null, response: 'In attesa di domanda'
+});
+
+function reduce(state, action, settings) {
+  const next = { ...state };
+  if (action.minutes) next.minute += action.minutes;
+  if (action.temperature !== undefined) next.temperature = action.temperature;
+  if (action.target !== undefined) {
+    next.target = action.target;
+    next.since = null;
+    next.baseline = null;
+  }
+  if (action.heating !== undefined) next.heating = action.heating;
+
+  const gap = Math.round((next.target - next.temperature) * 100) / 100;
+  const qualifies = next.requested ? gap <= settings.exit : gap >= settings.enter;
+  next.since = qualifies ? (next.since ?? next.minute) : null;
+  const duration = next.requested ? settings.release : settings.hold;
+  if (next.since !== null && next.minute - next.since >= duration) {
+    next.requested = !next.requested;
+    next.since = null;
+  }
+
+  if (!next.requested || !next.heating) next.baseline = null;
+  else next.baseline ??= { minute: next.minute, temperature: next.temperature };
+
+  if (state.requested && !next.requested) {
+    next.response = !next.heating || !state.baseline || action.target !== undefined
+      ? 'Domanda terminata, contributo della fonte da verificare'
+      : 'Soddisfatta dopo ' + (next.minute - state.baseline.minute) + ' min di riscaldamento osservato';
+  } else if (next.requested && !next.heating) {
+    next.response = 'In attesa di riscaldamento attivo';
+  } else if (next.baseline) {
+    next.response = next.temperature > next.baseline.temperature
+      ? 'In miglioramento' : 'Miglioramento da osservare';
+  } else if (action.target !== undefined || next.response === 'In attesa di domanda') {
+    next.response = 'In attesa di domanda';
+  }
+  return next;
+}
+</script>
+<script>
+const byId = id => document.getElementById(id);
+const scenarios = [
+  { title: 'Riscaldamento e recupero', description: 'Segui la domanda dall’ingresso alla fine e osserva il tempo di risposta simulato.', steps: [
+    ['Leggi 20,4 °C', { temperature: 20.4 }], ['Avanza di 10 min', { minutes: 10 }],
+    ['Rileva riscaldamento attivo', { heating: true }], ['Avanza di 10 min', { minutes: 10 }],
+    ['Leggi 20,8 °C', { temperature: 20.8 }], ['Avanza di 5 min', { minutes: 5 }]
+  ] },
+  { title: 'Calo breve', description: 'La temperatura risale durante l’attesa di entrata. Osserva il contatore.', steps: [
+    ['Leggi 20,4 °C', { temperature: 20.4 }], ['Avanza di 5 min', { minutes: 5 }],
+    ['Leggi 20,6 °C', { temperature: 20.6 }], ['Avanza di 10 min', { minutes: 10 }]
+  ] },
+  { title: 'Obiettivo cambiato a mano', description: 'L’override cambia il riferimento mentre la fonte scalda. Osserva come riparte la valutazione.', steps: [
+    ['Leggi 20,4 °C', { temperature: 20.4 }], ['Avanza di 10 min', { minutes: 10 }],
+    ['Rileva riscaldamento attivo', { heating: true }], ['Leggi 20,7 °C', { temperature: 20.7 }],
+    ['Imposta l’obiettivo a 20 °C', { target: 20 }], ['Avanza di 5 min', { minutes: 5 }]
+  ] },
+  { title: 'Fonte attiva, stanza ferma', description: 'La fonte risulta attiva e la temperatura resta stabile. Osserva la durata della prova prima di scegliere un limite.', steps: [
+    ['Leggi 20,4 °C', { temperature: 20.4 }], ['Avanza di 10 min', { minutes: 10 }],
+    ['Rileva riscaldamento attivo', { heating: true }], ['Avanza di 30 min', { minutes: 30 }]
+  ] }
+];
+let settings = { ...defaults };
+let state = initial();
+let step = 0;
+const selection = byId('scenario');
+scenarios.forEach((item, index) => selection.add(new Option(item.title, index)));
+const format = value => value.toLocaleString('it-IT', { minimumFractionDigits: 1 });
+function render() {
+  const fields = {
+    'Minuto simulato': state.minute,
+    'Temperatura ambiente': format(state.temperature) + ' °C',
+    'Obiettivo effettivo': format(state.target) + ' °C',
+    'Domanda di calore': state.requested ? 'Attiva' : 'Inattiva',
+    'Attesa della soglia': state.since === null ? '—' :
+      (state.minute - state.since) + ' / ' + (state.requested ? settings.release : settings.hold) + ' min',
+    'Riscaldamento osservato': state.heating ? 'Attivo' : 'Inattivo',
+    'Tempo di risposta osservato': state.baseline ? (state.minute - state.baseline.minute) + ' min' : '—',
+    'Risposta della fonte': state.response
+  };
+  byId('state').replaceChildren(...Object.entries(fields).flatMap(([label, value]) => {
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value;
+    return [term, detail];
+  }));
+  const scenario = scenarios[selection.value];
+  byId('description').textContent = scenario.description;
+  byId('next').disabled = step >= scenario.steps.length;
+  byId('next').textContent = scenario.steps[step]?.[0] ?? 'Scenario completato';
+}
+function dispatch(action) {
+  state = reduce(state, action, settings);
+  render();
+}
+function reset() {
+  state = initial();
+  step = 0;
+  render();
+}
+for (const name of Object.keys(defaults)) {
+  byId(name).addEventListener('change', () => {
+    const candidate = Object.fromEntries(Object.keys(defaults).map(key => [key, byId(key).valueAsNumber]));
+    if (Object.keys(defaults).some(key => !byId(key).checkValidity() || !Number.isFinite(candidate[key]))
+        || candidate.exit >= candidate.enter) {
+      byId('rules').textContent = 'Imposta valori validi e uno scarto di uscita minore di quello di entrata.';
+      return;
+    }
+    settings = candidate;
+    byId('rules').textContent = 'Valori applicati. La simulazione è ripartita dal minuto 0.';
+    reset();
+  });
+}
+
+const actions = [
+  ['Temperatura −0,1 °C', () => ({ temperature: Math.round(state.temperature * 10 - 1) / 10 })],
+  ['Temperatura +0,1 °C', () => ({ temperature: Math.round(state.temperature * 10 + 1) / 10 })],
+  ['Obiettivo −0,5 °C', () => ({ target: state.target - .5 })],
+  ['Obiettivo +0,5 °C', () => ({ target: state.target + .5 })],
+  ['Segna fonte attiva', () => ({ heating: true })],
+  ['Segna fonte ferma', () => ({ heating: false })],
+  ...[1, 5, 10, 30].map(minutes => ['Avanza di ' + minutes + ' min', () => ({ minutes })])
+];
+for (const [label, action] of actions) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.onclick = () => dispatch(action());
+  byId('actions').append(button);
+}
+byId('next').onclick = () => dispatch(scenarios[selection.value].steps[step++][1]);
+byId('restart').onclick = reset;
+selection.onchange = reset;
+render();
+</script>
+
+<script>
+function simulateTpi(samples, persistence) {
+  let selected = 'A';
+  let elapsed = 0;
+  return samples.map(([request, cheaper]) => {
+    elapsed = request > 0 && cheaper !== selected ? elapsed + 5 : 0;
+    if (elapsed >= persistence) {
+      selected = cheaper;
+      elapsed = 0;
+    }
+    return { request, immediate: request > 0 ? cheaper : 'attesa', selected, elapsed };
+  });
+}
+function renderTpi() {
+  const input = document.getElementById('persistence');
+  if (!input.reportValidity() || !Number.isFinite(input.valueAsNumber)) return;
+  const samples = [[35, 'B'], [30, 'A'], [25, 'B'], [0, 'B'], [30, 'B'], [40, 'B'], [45, 'B']];
+  const rows = simulateTpi(samples, input.valueAsNumber).map(row => {
+    const item = document.createElement('li');
+    item.textContent = 'Richiesta ' + row.request + '% · scelta immediata ' + row.immediate
+      + ' · fonte selezionata ' + row.selected + ' · vantaggio in attesa ' + row.elapsed + ' min';
+    return item;
+  });
+  document.getElementById('tpi-results').replaceChildren(...rows);
+}
+document.getElementById('simulate').onclick = renderTpi;
+renderTpi();
+</script>
