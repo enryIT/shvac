@@ -1,0 +1,59 @@
+# Esempio: sostituire i selettori demo con i segnali dell’impianto.
+
+bagno:
+  temperature: {entity: climate.demo_bagno, attribute: current_temperature}
+  target: {entity: climate.demo_bagno, attribute: temperature}
+  tpi: {entity: sensor.demo_bagno_tpi}
+  demand: {entity: binary_sensor.demo_bagno_domanda}
+  radiator_activity: {entity: climate.demo_bagno, attribute: hvac_action}
+  radiator_evidence: {entity: binary_sensor.demo_bagno_radiatore}
+
+cucina:
+  temperature: {entity: climate.demo_cucina, attribute: current_temperature}
+  target: {entity: climate.demo_cucina, attribute: temperature}
+  tpi: {entity: sensor.demo_cucina_tpi}
+  demand: {entity: binary_sensor.demo_cucina_domanda}
+  radiator_activity: {entity: climate.demo_cucina, attribute: hvac_action}
+  radiator_evidence: {entity: binary_sensor.demo_cucina_radiatore}
+  split_activity: {entity: climate.demo_cucina_split, attribute: hvac_action}
+  split_evidence: {entity: binary_sensor.demo_cucina_split}
+
+salotto:
+  temperature: {entity: climate.demo_salotto, attribute: current_temperature}
+  target: {entity: climate.demo_salotto, attribute: temperature}
+  tpi: {entity: sensor.demo_salotto_tpi}
+  demand: {entity: binary_sensor.demo_salotto_domanda}
+  radiator_activity: {entity: climate.demo_salotto, attribute: hvac_action}
+  radiator_evidence: {entity: binary_sensor.demo_salotto_radiatore}
+  split_activity: {entity: climate.demo_salotto_split, attribute: hvac_action}
+  split_evidence: {entity: binary_sensor.demo_salotto_split}
+
+studio:
+  temperature: {entity: climate.demo_studio, attribute: current_temperature}
+  target: {entity: climate.demo_studio, attribute: temperature}
+  tpi: {entity: sensor.demo_studio_tpi}
+  demand: {entity: binary_sensor.demo_studio_domanda}
+  radiator_activity: {entity: climate.demo_studio, attribute: hvac_action}
+  radiator_evidence: {entity: binary_sensor.demo_studio_radiatore}
+  split_activity: {entity: climate.demo_studio_split, attribute: hvac_action}
+  split_evidence: {entity: binary_sensor.demo_studio_split}
+
+camera:
+  temperature: {entity: climate.demo_camera, attribute: current_temperature}
+  target: {entity: climate.demo_camera, attribute: temperature}
+  tpi: {entity: sensor.demo_camera_tpi}
+  demand: {entity: binary_sensor.demo_camera_domanda}
+  radiator_activity: {entity: climate.demo_camera, attribute: hvac_action}
+  radiator_evidence: {entity: binary_sensor.demo_camera_radiatore}
+  split_activity: {entity: climate.demo_camera_split, attribute: hvac_action}
+  split_evidence: {entity: binary_sensor.demo_camera_split}
+
+disagio:
+  temperature: {entity: climate.demo_disagio, attribute: current_temperature}
+  target: {entity: climate.demo_disagio, attribute: temperature}
+  tpi: {entity: sensor.demo_disagio_tpi}
+  demand: {entity: binary_sensor.demo_disagio_domanda}
+  radiator_activity: {entity: climate.demo_disagio, attribute: hvac_action}
+  radiator_evidence: {entity: binary_sensor.demo_disagio_radiatore}
+  split_activity: {entity: climate.demo_disagio_split, attribute: hvac_action}
+  split_evidence: {entity: binary_sensor.demo_disagio_split}

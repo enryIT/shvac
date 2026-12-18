@@ -1,0 +1,136 @@
+title: Riscaldamento
+views:
+  - title: Osservazione
+    path: panoramica
+    cards:
+      - type: markdown
+        title: Stanze
+        content: |
+          {% from 'shvac.jinja' import room_summary %}
+          {% for room, label, group in [
+            ('bagno', 'Bagno', 'Idronico'),
+            ('cucina', 'Cucina', 'Dual'),
+            ('salotto', 'Salotto', 'Dual'),
+            ('studio', 'Studio', 'Trial'),
+            ('camera', 'Camera', 'Trial'),
+            ('disagio', 'Disagio', 'Trial')
+          ] %}
+          ### [{{ label }}]({{ room }}) · {{ group }}
+
+          {{ room_summary(room) }}
+
+          {% endfor %}
+  - title: Bagno
+    path: bagno
+    subview: true
+    cards:
+      - type: markdown
+        title: Bagno
+        content: |
+          {% from 'shvac.jinja' import room_detail %}
+          {{ room_detail('bagno') }}
+      - type: history-graph
+        title: Ultimi 31 giorni
+        hours_to_show: 744
+        entities:
+          - entity: sensor.shvac_bagno_temperature
+            name: Temperatura
+          - entity: sensor.shvac_bagno_target
+            name: Obiettivo
+          - entity: sensor.shvac_bagno_source
+            name: Fonte
+  - title: Cucina
+    path: cucina
+    subview: true
+    cards:
+      - type: markdown
+        title: Cucina
+        content: |
+          {% from 'shvac.jinja' import room_detail %}
+          {{ room_detail('cucina') }}
+      - type: history-graph
+        title: Ultimi 31 giorni
+        hours_to_show: 744
+        entities:
+          - entity: sensor.shvac_cucina_temperature
+            name: Temperatura
+          - entity: sensor.shvac_cucina_target
+            name: Obiettivo
+          - entity: sensor.shvac_cucina_source
+            name: Fonte
+  - title: Salotto
+    path: salotto
+    subview: true
+    cards:
+      - type: markdown
+        title: Salotto
+        content: |
+          {% from 'shvac.jinja' import room_detail %}
+          {{ room_detail('salotto') }}
+      - type: history-graph
+        title: Ultimi 31 giorni
+        hours_to_show: 744
+        entities:
+          - entity: sensor.shvac_salotto_temperature
+            name: Temperatura
+          - entity: sensor.shvac_salotto_target
+            name: Obiettivo
+          - entity: sensor.shvac_salotto_source
+            name: Fonte
+  - title: Studio
+    path: studio
+    subview: true
+    cards:
+      - type: markdown
+        title: Studio
+        content: |
+          {% from 'shvac.jinja' import room_detail %}
+          {{ room_detail('studio') }}
+      - type: history-graph
+        title: Ultimi 31 giorni
+        hours_to_show: 744
+        entities:
+          - entity: sensor.shvac_studio_temperature
+            name: Temperatura
+          - entity: sensor.shvac_studio_target
+            name: Obiettivo
+          - entity: sensor.shvac_studio_source
+            name: Fonte
+  - title: Camera
+    path: camera
+    subview: true
+    cards:
+      - type: markdown
+        title: Camera
+        content: |
+          {% from 'shvac.jinja' import room_detail %}
+          {{ room_detail('camera') }}
+      - type: history-graph
+        title: Ultimi 31 giorni
+        hours_to_show: 744
+        entities:
+          - entity: sensor.shvac_camera_temperature
+            name: Temperatura
+          - entity: sensor.shvac_camera_target
+            name: Obiettivo
+          - entity: sensor.shvac_camera_source
+            name: Fonte
+  - title: Disagio
+    path: disagio
+    subview: true
+    cards:
+      - type: markdown
+        title: Disagio
+        content: |
+          {% from 'shvac.jinja' import room_detail %}
+          {{ room_detail('disagio') }}
+      - type: history-graph
+        title: Ultimi 31 giorni
+        hours_to_show: 744
+        entities:
+          - entity: sensor.shvac_disagio_temperature
+            name: Temperatura
+          - entity: sensor.shvac_disagio_target
+            name: Obiettivo
+          - entity: sensor.shvac_disagio_source
+            name: Fonte

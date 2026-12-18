@@ -1,0 +1,8 @@
+{
+  "domain": "shvac",
+  "name": "SHVAC — Osservazione",
+  "documentation": "https://github.com/enryIT/shvac",
+  "codeowners": [],
+  "iot_class": "local_push",
+  "version": "0.1.0"
+}

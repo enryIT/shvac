@@ -1,0 +1,34 @@
+{% macro room_summary(room) -%}
+{%- set base = 'sensor.shvac_' ~ room ~ '_' -%}
+{%- set sensor = base ~ 'source' -%}
+{%- set demand = state_attr(sensor, 'domanda') -%}
+**Temperatura** · {{ states(base ~ 'temperature', with_unit=True) if has_value(base ~ 'temperature') else state_attr(base ~ 'temperature', 'freschezza') | default('Mancante', true) }}{{ '  ' }}
+**Obiettivo effettivo** · {{ states(base ~ 'target', with_unit=True) if has_value(base ~ 'target') else state_attr(base ~ 'target', 'freschezza') | default('Mancante', true) }}{{ '  ' }}
+**Domanda** · {% if state_attr(sensor, 'domanda_tipo') == 'TPI' %}TPI {{ (demand * 100) | round(1) }}%{% elif demand is not none %}{{ 'Richiesta' if demand else 'Assente' }}{% else %}{{ state_attr(sensor, 'domanda_freschezza') | default('Mancante', true) }}{% endif %}{{ '  ' }}
+**Fonte con riscontro** · {{ states(sensor) if has_value(sensor) else 'Sconosciuta' }}
+{%- endmacro %}
+
+{% macro signal(sensor, name, label) -%}
+{%- set quality = state_attr(sensor, name ~ '_freschezza') | default('Mancante', true) -%}
+{%- set value = state_attr(sensor, name) -%}
+- **{{ label }}** · {% if quality != 'Fresco' %}{{ quality }}{% elif name == 'tpi' %}{{ (value * 100) | round(1) }}% · {{ quality }}{% elif value is boolean %}{{ 'Sì' if value else 'No' }} · {{ quality }}{% else %}{{ {'heating':'Riscaldamento', 'cooling':'Raffrescamento', 'drying':'Deumidificazione', 'fan':'Ventilazione', 'idle':'In attesa', 'off':'Spento', 'preheating':'Preriscaldamento', 'defrosting':'Sbrinamento'}.get(value, value) }} · {{ quality }}{% endif %}
+{%- endmacro %}
+
+{% macro room_detail(room) -%}
+{%- set base = 'sensor.shvac_' ~ room ~ '_' -%}
+{%- set sensor = base ~ 'source' -%}
+{{ room_summary(room) }}
+
+### Freschezza dei segnali
+
+- **Temperatura** · {{ state_attr(base ~ 'temperature', 'freschezza') | default('Mancante', true) }}
+- **Obiettivo effettivo** · {{ state_attr(base ~ 'target', 'freschezza') | default('Mancante', true) }}
+{{ signal(sensor, 'tpi', 'Domanda TPI') }}
+{{ signal(sensor, 'demand', 'Domanda binaria del regolatore') }}
+{{ signal(sensor, 'radiator_activity', 'Attività riferita dal radiatore') }}
+{{ signal(sensor, 'radiator_evidence', 'Riscontro fisico del radiatore') }}
+{% if room != 'bagno' -%}
+{{ signal(sensor, 'split_activity', 'Attività riferita dallo split') }}
+{{ signal(sensor, 'split_evidence', 'Riscontro fisico dello split') }}
+{%- endif %}
+{%- endmacro %}
