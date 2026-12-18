@@ -15,7 +15,7 @@ views:
             ('camera', 'Camera', 'Trial'),
             ('disagio', 'Disagio', 'Trial')
           ] %}
-          ### [{{ label }}]({{ room }}) · {{ group }}
+          ### [{{ label }}](/shvac-osservazione/{{ room }}) · {{ group }}
 
           {{ room_summary(room) }}
 

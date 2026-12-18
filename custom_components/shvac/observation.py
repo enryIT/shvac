@@ -39,7 +39,11 @@ def _number(value: object) -> float | None:
 
 
 def _tpi(value: object) -> float | None:
-    number = _number(value)
+    if isinstance(value, str) and value.endswith("%"):
+        percent = _number(value[:-1])
+        number = percent / 100 if percent is not None else None
+    else:
+        number = _number(value)
     return number if number is not None and 0 <= number <= 1 else None
 
 

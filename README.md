@@ -10,6 +10,8 @@ Integrazione di sola lettura per Home Assistant. La dashboard mostra temperatura
 
 ## Installazione
 
+Configurazione verificata con Home Assistant 2026.12.0.
+
 1. Copia `custom_components/shvac/` nella directory `custom_components/` di Home Assistant.
 2. Copia `home_assistant/rooms.yaml` come `shvac_rooms.yaml` nella directory di configurazione. Sostituisci i selettori demo con le entità e gli attributi delle sei stanze.
 3. Copia `home_assistant/dashboard.yaml` come `shvac_dashboard.yaml` e `home_assistant/custom_templates/shvac.jinja` nella directory `custom_templates/` di Home Assistant.
@@ -34,11 +36,11 @@ Con eventuali filtri del Recorder, includi i sensori `sensor.shvac_*`. Se la con
 
 ## Segnali
 
-Ogni selettore legge lo stato di `entity` o il suo `attribute`. `temperature` e `target` sono obbligatori e accettano valori in °C. Usa il setpoint effettivo del termostato di stanza per `target`. Imposta `max_age` in secondi secondo la cadenza dell’entità. Il valore predefinito è 900 e l’integrazione verifica la scadenza ogni 5 secondi. La freschezza usa l’ultima pubblicazione a Home Assistant dell’entità selezionata. Per attributi con cadenze diverse, usa entità distinte che riflettano l’aggiornamento della singola misura.
+Ogni selettore legge lo stato di `entity` o il suo `attribute`. `temperature` e `target` sono obbligatori e accettano valori in °C. Usa il setpoint effettivo del termostato di stanza per `target`. Imposta `max_age` in secondi secondo la cadenza dell’entità. Il valore predefinito è 900 e l’integrazione verifica la scadenza ogni 5 secondi. La freschezza usa l’ultima pubblicazione a Home Assistant dell’entità selezionata. Un sensore che pubblica solo al cambio di valore può scadere durante un periodo stabile. Per attestare la freschezza di una misura stabile, scegli un segnale che la ripubblichi periodicamente.
 
 | Segnale facoltativo | Valore atteso |
 | --- | --- |
-| `tpi` | Frazione da 0 a 1. La dashboard mostra la percentuale. |
+| `tpi` | Frazione da 0 a 1, valore con suffisso `%` o sensore con unità `%` (come quello di Versatile Thermostat). La dashboard mostra la percentuale. |
 | `demand` | `on` o `off` dal regolatore di stanza. Entra in uso quando manca un TPI fresco. |
 | `radiator_activity`, `split_activity` | Valore `hvac_action` riferito dal dispositivo. |
 | `radiator_evidence`, `split_evidence` | `on` o `off` da un riscontro fisico di calore nella stanza. Usa un sensore binario o un attributo booleano. |

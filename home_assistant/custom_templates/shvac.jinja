@@ -27,7 +27,7 @@
 {{ signal(sensor, 'demand', 'Domanda binaria del regolatore') }}
 {{ signal(sensor, 'radiator_activity', 'Attività riferita dal radiatore') }}
 {{ signal(sensor, 'radiator_evidence', 'Riscontro fisico del radiatore') }}
-{% if room != 'bagno' -%}
+{% if state_attr(sensor, 'ha_split') -%}
 {{ signal(sensor, 'split_activity', 'Attività riferita dallo split') }}
 {{ signal(sensor, 'split_evidence', 'Riscontro fisico dello split') }}
 {%- endif %}

@@ -3,7 +3,12 @@
 from datetime import datetime, timedelta
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
+    EVENT_HOMEASSISTANT_STOP,
+    PERCENTAGE,
+    UnitOfTemperature,
+)
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import (
@@ -26,7 +31,8 @@ class RoomSensor(SensorEntity):
 
     def __init__(self, room: str, metric: str) -> None:
         self.metric = metric
-        self._attr_name = f"{ROOMS[room][0]} {METRICS[metric]}"
+        self.room = ROOMS[room]
+        self._attr_name = f"{self.room.label} {METRICS[metric]}"
         self._attr_unique_id = f"{DOMAIN}_{room}_{metric}"
         self.entity_id = f"sensor.{self._attr_unique_id}"
         if metric == "source":
@@ -37,10 +43,13 @@ class RoomSensor(SensorEntity):
             self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
 
     @callback
-    def update_observation(self, observation: Observation, group: str) -> None:
+    def update_observation(self, observation: Observation) -> None:
         if self.metric == "source":
             self._attr_native_value = observation.source
-            attributes: dict[str, object] = {"gruppo": group}
+            attributes: dict[str, object] = {
+                "gruppo": self.room.group,
+                "ha_split": self.room.has_split,
+            }
             for name, reading in observation.signals.items():
                 attributes[name] = reading.value
                 attributes[f"{name}_freschezza"] = reading.quality
@@ -72,7 +81,7 @@ async def async_setup_platform(
 
     @callback
     def refresh(now: datetime) -> None:
-        for room, (_, group) in ROOMS.items():
+        for room, topology in ROOMS.items():
             samples = {}
             for name, selector in discovery_info[room].items():
                 state = hass.states.get(selector["entity"])
@@ -80,12 +89,18 @@ async def async_setup_platform(
                     continue
                 attribute = selector.get("attribute")
                 value = state.attributes.get(attribute) if attribute else state.state
+                if (
+                    name == "tpi"
+                    and attribute is None
+                    and state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) == PERCENTAGE
+                ):
+                    value = f"{state.state}{PERCENTAGE}"
                 samples[name] = Sample(value, state.last_reported, selector["max_age"])
-            observation = observe(samples, now, has_split=room != "bagno")
+            observation = observe(samples, now, has_split=topology.has_split)
             if observation != observations.get(room):
                 observations[room] = observation
                 for sensor in sensors[room]:
-                    sensor.update_observation(observation, group)
+                    sensor.update_observation(observation)
 
     @callback
     def state_changed(_event: Event[EventStateChangedData]) -> None:

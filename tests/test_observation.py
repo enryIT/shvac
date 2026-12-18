@@ -11,6 +11,11 @@ def sample(value, age=0):
 
 
 class ObservationTest(TestCase):
+    def test_tpi_percentage_uses_its_explicit_scale(self):
+        room = observe({"tpi": sample("1%")}, NOW, has_split=False)
+        self.assertEqual(room.demand_kind, "TPI")
+        self.assertEqual(room.demand.value, 0.01)
+
     def test_tpi_activity_and_physical_evidence_are_independent(self):
         room = observe(
             {

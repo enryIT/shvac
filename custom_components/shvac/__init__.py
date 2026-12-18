@@ -1,5 +1,7 @@
 """YAML configuration for the SHVAC observer."""
 
+from dataclasses import dataclass
+
 import probatio as vol
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -11,13 +13,24 @@ from .observation import SIGNALS
 
 DOMAIN = "shvac"
 
+
+@dataclass(frozen=True)
+class Room:
+    label: str
+    group: str
+
+    @property
+    def has_split(self) -> bool:
+        return self.group != "Idronico"
+
+
 ROOMS = {
-    "bagno": ("Bagno", "Idronico"),
-    "cucina": ("Cucina", "Dual"),
-    "salotto": ("Salotto", "Dual"),
-    "studio": ("Studio", "Trial"),
-    "camera": ("Camera", "Trial"),
-    "disagio": ("Disagio", "Trial"),
+    "bagno": Room("Bagno", "Idronico"),
+    "cucina": Room("Cucina", "Dual"),
+    "salotto": Room("Salotto", "Dual"),
+    "studio": Room("Studio", "Trial"),
+    "camera": Room("Camera", "Trial"),
+    "disagio": Room("Disagio", "Trial"),
 }
 
 SIGNAL_SCHEMA = vol.Schema(
@@ -41,10 +54,10 @@ CONFIG_SCHEMA = vol.Schema(
                         else vol.Optional(name)
                     ): SIGNAL_SCHEMA
                     for name in SIGNALS
-                    if room != "bagno" or not name.startswith("split_")
+                    if topology.has_split or not name.startswith("split_")
                 }
             )
-            for room in ROOMS
+            for room, topology in ROOMS.items()
         }
     },
     extra=vol.ALLOW_EXTRA,
